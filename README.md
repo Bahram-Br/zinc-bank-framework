@@ -3,7 +3,7 @@
 
 UI test automation for the [Zinc Bank](https://zincbank.cydeo.io/login) and [ZincTM](https://zinctm.cydeo.io) apps, using Playwright, Cucumber.js, and TypeScript with the Page Object Model.
 
-Each scenario is linked to a ZincTM test case by a `@ztmN` tag. There are 14 scenarios, and 13 of them run in CI.
+Each scenario is linked to a ZincTM test case by a `@ztmN` tag. There are 14 scenarios, and 12 of them run in CI.
 
 ## Stack
 
@@ -35,19 +35,22 @@ Each scenario is linked to a ZincTM test case by a `@ztmN` tag. There are 14 sce
 | `@ztm26` | Recent Activity shows the user's recent transactions | |
 | `@ztm27` | Signed-in customer can open an additional savings account | |
 | `@ztm29` | Signed-in customer cannot see another customer's account | Access control |
-| `@smoke` | ZincTM login shows the dashboard | ZincTM |
+| `@smoke` | ZincTM login shows the dashboard | ZincTM, `@quarantined`, skipped in CI |
 
 `@known-bug` marks a scenario that fails because of an open defect in the app. It stays in the suite but is excluded in CI until the defect is fixed.
+
+`@quarantined` marks a scenario that cannot run reliably for a reason outside the test code. The ZincTM login page now shows a captcha, which automation cannot pass, so the ZincTM login scenario is excluded in CI for now.
 
 ## Project structure
 
 ```text
 .github/workflows/ci.yml      # GitHub Actions: typecheck, smoke, full suite, reports
-features/step-definitions/
+features/
   zincbank.feature            # Zinc Bank scenarios (Gherkin)
-  zincbank.step.ts            # Zinc Bank step definitions
   zinctm.feature              # ZincTM scenarios
-  zinctm.step.ts              # ZincTM step definitions
+  step-definitions/
+    zincbank.step.ts          # Zinc Bank step definitions
+    zinctm.step.ts            # ZincTM step definitions
 src/
   config/config.ts            # Typed config (URLs, browser, headless) from .env
   pages/                      # Page Objects: locators and actions, no assertions
@@ -106,10 +109,10 @@ npm run typecheck                          # TypeScript check only (tsc --noEmit
 
 npm run test:tag -- "@smoke"               # smoke scenarios
 npm run test:tag -- "@ztm29"               # one scenario by ZincTM ID
-npm run test:tag -- "not @known-bug"       # same filter CI uses
+npm run test:tag -- "not @known-bug and not @quarantined"   # same filter CI uses
 ```
 
-Available tags: `@zincbank`, `@zinctm`, `@smoke`, `@positive`, `@negative`, `@known-bug`, and `@ztmN` for each ZincTM test case.
+Available tags: `@zincbank`, `@zinctm`, `@smoke`, `@positive`, `@negative`, `@known-bug`, `@quarantined`, and `@ztmN` for each ZincTM test case.
 
 ## CI
 
@@ -118,8 +121,8 @@ GitHub Actions runs `.github/workflows/ci.yml` on every push and pull request to
 1. Set up Node 22 (with npm cache) and run `npm ci`
 2. Type-check with `npm run typecheck`
 3. Install Chromium
-4. **Smoke stage:** `@smoke and not @known-bug` gives fast feedback first
-5. **Full suite:** `not @known-bug`
+4. **Smoke stage:** `@smoke and not @known-bug and not @quarantined` gives fast feedback first
+5. **Full suite:** `not @known-bug and not @quarantined`
 6. Generate the Allure report and upload the Cucumber and Allure reports as artifacts (kept 14 days), even when tests fail
 
 Credentials come from GitHub Actions secrets (`TEST_USERNAME`, `TEST_PASSWORD`, `ZINCTM_USERNAME`, `ZINCTM_PASSWORD`). CI runs headless Chromium only.
